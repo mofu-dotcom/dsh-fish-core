@@ -1,0 +1,46 @@
+{
+  "name": "dsh-fish-core",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Fish Core — one portable character, shared persona and scoped memory across channels. First host: DSH.",
+  "license": "MIT",
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "fish-core", "memory", "mbti", "bilibili", "douyin"],
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./core": "./lib/core.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "locale",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "docs/FORMS-AND-FEATURES.md",
+    "docs/ASR-SETUP.md",
+    "docs/adapter-protocol.md"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.3 <0.4.0"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node test/core.test.mjs && node test/tools.test.mjs && node test/onboarding.test.mjs && node test/bilibili.test.mjs && node test/features.test.mjs",
+    "demo": "node scripts/demo.mjs"
+  }
+}

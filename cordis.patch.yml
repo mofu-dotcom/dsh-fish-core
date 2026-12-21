@@ -1,0 +1,8 @@
+# DSH bundle patch. `dataDir` is intentionally user-specific: set it in your
+# own profile's cordis.patch.yml to <your-workspace>/.fish-core so the room
+# path becomes <your-workspace> (that is what enables automatic context and
+# first-run forms). See README.md "配置".
+- insert:
+    - id: fish-core
+      name: dsh-fish-core
+

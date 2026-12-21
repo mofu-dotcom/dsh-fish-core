@@ -1,0 +1,30 @@
+# dependencies / installs
+node_modules/
+pnpm-lock.yaml
+
+# fish-core live data: never commit your fish, memories, cookies, or logs
+.fish-core/
+fish-core-room/
+data/
+*.sqlite
+*.sqlite-*
+*.db
+bilibili-auth.json
+bilibili-cache/
+bilibili-login.html
+bilibili-login.svg
+*.log
+
+# local credentials and environment
+.env
+.env.*
+!.env.example
+
+# editor / OS / temp
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.tgz
+node_modules.old/
+
