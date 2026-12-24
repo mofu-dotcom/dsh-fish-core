@@ -21,10 +21,13 @@ the only safeguard: inspect `git status` before every public push.
 - Memory scopes: `self`, `public`, `owner_private`, `contact_private`; the
   context builder filters by the requested audience. `owner_private` never
   enters public or contact context.
-- Bilibili comments and the default upload path use a DSH one-shot approval.
-  When the user explicitly asks to publish a given video in the current
-  message, tools may receive `userConfirmed:true` (that message is the
-  one-time authorization) and skip the extra DSH prompt.
+- Bilibili comments and the legacy `bili_publish upload` API use a DSH
+  one-shot approval.
+- Bilibili and Douyin web publishing default to `mode=draft`: upload, fill the
+  form, then stop at the final submit button. The user must reply "现在发"
+  before the confirm tool clicks it. A direct `mode=publish` is allowed only
+  when the user explicitly says 「直接发布 / 不用停下审核 / 跳过确认直接发」;
+  ordinary phrases like 「发个视频」 do not count.
 - A `featureGate` blocks fish-core Bilibili and Douyin publish tools until the
   user chooses those modules with `fish_features`.
 - Third-party plugin tools keep their own policies. Fish Core cannot disable
@@ -33,4 +36,3 @@ the only safeguard: inspect `git status` before every public push.
 
 If you find a security or privacy issue, do not paste secrets or personal data
 into a public issue. Contact the maintainer privately first.
-

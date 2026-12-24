@@ -1,61 +1,85 @@
-# 发布前表单与初始功能选择（v1.0）
+# 固定发布表单、确认流程与初始功能选择（v1.0）
 
-## 进入方式
+## 1. 初始功能选择
 
 ### 新鱼缸会话（还没鱼）
 
-`session/created` 触发自动开场，直接发「领养 + 功能选择」表单：
-名字、MBTI、称呼、强度，以及三块功能选择（可多选，也可以都不选）：
-`接入移动端`、`B站`、`抖音`。
+`session/created` 自动开场：发「领养 + 功能选择」表单
+（名字、MBTI、称呼、强度，以及可多选的功能：`接入移动端 / B站 / 抖音`）。
+同时，若当前会话尚无标题，会从 11 个标题组成的 `NEW_USER_SESSION_TITLES` 中随机取一个
+（和鱼的日常、鱼缸里的日常、和鱼一起的日子、我的专属小鱼、小鱼在吗、小鱼成长记、
+见字如鱼、鱼缸里的小日子、小鱼冒泡中、鱼缸营业中、鱼你在一起）。
 
-同一时刻若当前会话尚无标题，还会从 11 个标题组成的标题库（`NEW_USER_SESSION_TITLES`）中
-随机取一个：和鱼的日常、鱼缸里的日常、和鱼一起的日子、我的专属小鱼、小鱼在吗、小鱼成长记、
-见字如鱼、鱼缸里的小日子、小鱼冒泡中、鱼缸营业中、鱼你在一起（新用户默认；之后用户可自己改）。
-不再使用旧的“鱼核 · 领养”作为默认对话名。
-
-用户回复后：`fish_create` 建鱼 → `fish_features(action=set)` 保存功能 → 用所选 MBTI 打第一句招呼。
+用户回复后：`fish_create` → `fish_features(action=set)` → 用所选 MBTI 打招呼。
 
 ### 已有鱼但还没选功能
 
-`session/created` 会直接发《初始功能选择表》，不需要用户先开口。当前会话如果早于
-这个版本创建，也可以在对话里直接收到同样的文字表单。回复后调
-`fish_features({action:"set", enabled:[...]})`。
+新会话也会直接发《初始功能选择表》；用户回复后调用
+`fish_features({ action: "set", enabled: [...] })`。
 
-已保存的选择存在 FishCore 的 settings 表 `features_v1`：
-`{version:1, enabled:["mobile","bilibili","douyin"], updatedAt:...}`。
-没配置时 = 未选任何功能（fail closed）。
+- 存储：FishCore `settings` 的 `features_v1`
+  `{ version:1, enabled:["mobile","bilibili","douyin"], updatedAt }`
+- 未配置 = 全部未开启（fail closed）
+- `bilibili` 开启：全部 9 个 B站工具（7 个 API + 2 个网页发布）
+- `douyin` 开启：`fish_douyin_upload`、`fish_douyin_confirm_publish`、`fish_douyin_verify_sms`
+- `mobile` 只记录选择；QQ/微信/飞书是外部渠道插件，不由鱼核自动开关
+- 原 `dsh-douyin-browser-local` 的插件工具不在 `featureGate` 作用域里；
+  其自动开关仍全关，是否使用由系统上下文的「已开启功能」约束
 
-## 功能门禁
+## 2. 固定 A 版发布表单
 
-- `bilibili` → `bili_login/browse/video/asr/inbox/comment/publish` 全部被 `featureGate` 阻挡。
-- `douyin` → `fish_douyin_upload`、`fish_douyin_verify_sms` 被 `featureGate` 阻挡。
-- 原 `dsh-douyin-browser-local` 的 39 个工具由第三方插件注册，不在这个门禁的作用域里；
-  它们的全部自动开关仍是关闭状态，是否使用由系统上下文的「已开启功能」说明约束。
-- `mobile` 是用户选择/记录（QQ、微信、飞书渠道本身是外部插件，不由鱼核自动开关）。
-- 用 `fish_features action=get` 看状态，`action=set` 三块随便勾，随时可改。
+`fish_publish_form` 直接返回固定的 A 版「逐项填空卡」；不再由模型临时生成。
+两张表都放在 Markdown `text` 代码块中，一行一个字段，保留换行。
 
-## 发布前表单
+字段顺序（两张表一致）：
 
-`fish_publish_form` 工具（`lib/publish-forms.js`）返回结构化表单文本。
-`fish_context` 的常态提示和 `PUBLISH_GUIDE` 会要求：用户说“发视频/投稿”时先发对应表，
-不能跳过表单直接上传。
+1. 视频文件名（必填）
+2. 视频文件路径（必填）
+3. 标题
+4. 标签 / 话题
+5. 简介
+6. 其它渠道字段（可见性、封面、音乐、声明、分区、发布时间等）
+7. 发布确认：`先上传好停下审核`（默认）/ `直接发布`
+8. 备注
 
-### 抖音表
+- 抖音表单已删除「添加标签」；话题是描述框的一部分。
+- 抖音的两字段「简介」和「话题」在提交前由 `mergeDouyinDescription()` 合并成一段；
+  不再逐个 `fill` 覆盖同一个 contenteditable。
+- 抖音标签输入用 `type`（末尾插入）而不是整框 `fill`。
+- B站真实网页字段不同于旧 API：现在用「创作声明」选项（默认含AI生成内容）、
+  「可见性（公开可见/仅自己可见）」等；小写 deepseek 标签页面不接受，用 `DeepSeek`。
+- 文件名校验：若提供 `videoFileName`，必须等于 `videoPath` 的最后一段。
 
-按创作者中心「作品发布」页面拆：视频文件、30 字标题、谁可以看、简介/话题、添加标签、
-位置、关联热点、合集、自主声明、视频章节、官方活动、音乐、封面、发布方式、保存权限。
-标出本版自动已接（视频、标题、简介、话题、可见性、封面秒数/默认、draft/publish）与
-暂未自动（需到页面手动）的字段。
+## 3. 先准备、后确认（防误判）
 
-### B站表
+`PUBLISH_GUIDE` 与工具说明都规定：
 
-按 B站投稿界面拆：视频、标题（80）、标签（必填）、分区（默认 21）、简介（2000）、封面、
-自制/转载及来源、活动话题、定时发布、公开/仅自己可见。标出已接入（全部核心字段）
-和需手动项（字幕、水印、三连、合集、联合投稿等）。
+- 用户说“发个视频 / 发抖音 / 发B站 / 投稿” → **不是直接发布**，走 `mode=draft`：
+  上传视频、填好信息、停在发布前；
+  然后回复“已完成，是否要我自动发布？”
+- 用户回「现在发 / 帮我点发布 / 确认发布」→ 才调用
+  `fish_douyin_confirm_publish` / `fish_bilibili_web_confirm_publish` 点发布。
+- 用户回「待机 / 我自己看」→ 不动页面。
+- 只有用户本次明确说「直接发布 / 不用停下审核 / 跳过确认直接发」，
+  才可使用 `mode=publish` 直接点发布。
+- 没有待审稿时，两个 confirm 工具都会拒绝；confirm 会检查标题是否一致。
 
-## 1.0 新增测试
+### 抖音
 
-- `test/features.test.mjs`：未配置=未开启 → 设置后门禁放行 → 未知 id 被拒 → 空数组可关全部 →
-  `fish_publish_form` 两渠道都包含关键字段。
-- `test/tools.test.mjs`：注册工具总数为 20。
-- 0.8.1 起的 4 套既有测试继续通过（核心、工具、自动开场、B站）。
+`fish_douyin_upload` → 可见 Edge 的创作者中心，上传→填表→停在编辑页；
+`fish_douyin_confirm_publish` 点「发布」；`fish_douyin_verify_sms` 接短信验证码并回读。
+`fish_douyin_upload` 还接受 `topics`（会被合并进描述，不再覆盖）。
+
+### B站网页
+
+`fish_bilibili_web_upload` 在可见 Edge 的 B站创作中心上传（CDP 大文件）→
+填标题/简介/标签/创作声明/可见范围 → 停在「立即投稿」前；不自动选封面。
+`fish_bilibili_web_confirm_publish` 在用户确认后点「立即投稿」。
+旧 `bili_publish upload` API 通道保留，但不属于网页审核流。
+
+## 4. 测试
+
+- `test/features.test.mjs`：功能开关与门禁、固定表单字段顺序、文件名校验、
+  两个 confirm 无待审稿拒绝、简介+三话题合并。
+- `test/tools.test.mjs`：注册工具总数为 23。
+- 5 套测试全通过（core 13 / tools 2 / onboarding 3 / bilibili 14 / features 5 = 37）。

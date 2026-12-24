@@ -15,10 +15,12 @@ Fish Core 是一个 DSH 插件包（`dsh-fish-core`），也是可以独立使�
 - **分层记忆**：`self` / `public` / `owner_private` / `contact_private`，检索和上下文按受众过滤。
 - **可检查的表达规则**：每轮加入可自检的风格规则（先具体反应再说理、允许明确态度、少用总—分—总、普通聊天 1–4 句等）；强度只调风格浓度，不控字数。
 - **自动领养**：鱼缸 workspace 的新顶层会话、还没有鱼时，自动发「领养 + 功能选择」表单。
-- **初始功能选择**：`接入移动端 / B站 / 抖音` 可多选，也可以都不选。`fish_features` 保存到 FishCore settings；未选前，B站 7 个工具和 2 个抖音发布工具会被 `featureGate` 拦住。原第三方 `dsh-douyin-browser-local` 的其它工具不在这层门禁里。
-- **发布前表单**：`fish_publish_form` 按 B站 / 抖音真实发布界面分别给出详细填写表，标出已自动支持和需要页面手动的字段。用户说发布时先发表单，后上传。
+- **初始功能选择**：`接入移动端 / B站 / 抖音` 可多选，也可以都不选。`fish_features` 保存到 FishCore settings；未选前 B站/抖音的工具会被 `featureGate` 拦住（原第三方 `dsh-douyin-browser-local` 的其它工具不在这层门禁里）。
+- **固定 A 版发布表单**：`fish_publish_form` 原样返回固定的「逐项填空」发布单，一行一个字段，放在 Markdown 代码块里；不再由模型临时生成。
+- **先准备、后确认**：`fish_douyin_upload` / `fish_bilibili_web_upload` 默认 `mode=draft`，上传并填好后停在发布前；再问“是否要自动发布”，用户回“现在发/帮我点发布”才调用对应 confirm 工具，回“待机”不动。只有用户明确说“直接发布/不用停下审核”才直接发。
 - **B 站适配器**：只读浏览、扫码登录、评论（审批）、字幕/本地转写、只读收件箱、视频投稿。
-- **自建抖音发布**：`fish_douyin_upload`（可见 Edge CDP 上传；默认 draft/private）、`fish_douyin_verify_sms`（接收用户本人验证码，自动提交并回读）。
+- **自建抖音发布**：`fish_douyin_upload`（可见 Edge CDP 上传；默认 draft/private）、`fish_douyin_confirm_publish`、`fish_douyin_verify_sms`（接收本人验证码，自动提交并回读）。
+- **B站网页发布**：`fish_bilibili_web_upload` → 标题/简介/标签/创作声明/可见范围 → 停在「立即投稿」前；`fish_bilibili_web_confirm_publish` 等确认后再点。旧 `bili_publish upload` API 通道保留。
 - **新用户会话默认标题**：从 11 个日常/陪伴感标题中随机一个：和鱼的日常、鱼缸里的日常、和鱼一起的日子、我的专属小鱼、小鱼在吗、小鱼成长记、见字如鱼、鱼缸里的小日子、小鱼冒泡中、鱼缸营业中、鱼你在一起。
 - **可迁移**：`fish_export` 导出完整角色包，`FishCore.importBundle()` 恢复同一只鱼。
 - **不锁模型**：不调用模型、不存 API key；模型路由由 DSH 决定。
@@ -89,21 +91,21 @@ dsh plugin --profile desktop add "C:\path\to\dsh-fish-core-1.0.0.tgz"
 
 ---
 
-## 4. 工具目录（20 个，都是鱼核自己写的）
+## 4. 工具目录（23 个，都是鱼核自己写的）
 
 ### fish（11）
 
 `fish_create`、`fish_list`、`fish_use`、`fish_set_mbti`、`fish_remember`、
 `fish_recall`、`fish_context`、`fish_forget`、`fish_export`、`fish_features`、`fish_publish_form`
 
-### B站（7）
+### B站（9）
 
 `bili_login`、`bili_browse`、`bili_video`、`bili_asr`、`bili_inbox`、
-`bili_comment`、`bili_publish`
+`bili_comment`、`bili_publish`、`fish_bilibili_web_upload`、`fish_bilibili_web_confirm_publish`
 
-### 抖音发布（2）
+### 抖音发布（3）
 
-`fish_douyin_upload`、`fish_douyin_verify_sms`
+`fish_douyin_upload`、`fish_douyin_confirm_publish`、`fish_douyin_verify_sms`
 
 ---
 
@@ -125,8 +127,8 @@ settings      active_character_id、onboarding 状态、features_v1
 ## 6. 发布与审批
 
 - **B 站评论**：走 DSH `approval/request` 一次性审批，只有 `allowed-once` 才发送。
-- **B站/抖音投稿**：默认走 DSH 一次性审批；用户本次消息明确要求发布时，可以 `userConfirmed:true` 作为一次性授权，跳过额外弹窗。
-- **默认安全值**：B站 `only_self:true`、抖音 `visibility:private`、`mode:draft`。要公开必须明确说“公开”，要发布必须说“发”。
+- **B站/抖音网页投稿**：默认 `mode:draft` 上传并停在发布前；用户回“现在发”才由 confirm 工具点提交；明确说“直接发布/不用停下审核”才可 `mode=publish`。旧的 `bili_publish upload` API 通道仍走 DSH 一次性审批，或用户明确 `userConfirmed:true`。
+- **默认安全值**：旧 API 的 B站 `only_self:true`、抖音 `visibility:private`；网页表单的可见性以用户填写为准。要公开必须明确说“公开”，要发布必须明确说“发”。
 - 不自动后台刷：`bili_inbox` 只读，无定时轮询；抖音原插件的自动观看/自动回复等由它自己的设置控制，本包默认不打开。
 
 ## 7. 目录
@@ -140,6 +142,7 @@ lib/features.js            三项功能选择与门禁
 lib/publish-forms.js       渠道发布前表单
 lib/tools.js               11 个 fish_* 工具
 lib/bilibili*.js           B站 API、上传、字幕、收件箱
+lib/bilibili-web-publish.js B站网页版上传/确认发布
 lib/local-asr.js           本地 SenseVoice
 lib/external-memory.js     对外记忆桥
 lib/douyin-publish.js      自建抖音发布 + 短信验证
@@ -161,11 +164,10 @@ node test/bilibili.test.mjs
 node test/features.test.mjs
 ```
 
-当前 5 套、34 项通过。受限制的沙箱里请直接运行测试文件；`node --test file...` 可能因 spawn 子进程被拒。
+当前 5 套、37 项通过。受限制的沙箱里请直接运行测试文件；`node --test file...` 可能因 spawn 子进程被拒。
 
 ## 9. 许可与致谢
 
 MIT。B 站协议细节参考 MIT 许可的 dsh-fish 与 dsh-bilibili-upload；
 `lib/vendor/douyin-publish` 来自 MIT 许可的 dsh-douyin-publish 并保留其 LICENSE。
 `dsh-douyin-browser-local` 的原插件版权归其作者所有；本仓库不打包其源码。
-

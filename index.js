@@ -9,12 +9,13 @@
 import { dirname, resolve } from 'node:path'
 
 import { FishCore } from './lib/core.js'
-import { createBilibiliToolDefinitions } from './lib/bilibili-tools.js?v=2'
-import { createDouyinPublishTool, createDouyinVerifySmsTool } from './lib/douyin-publish.js?v=9'
+import { createBilibiliToolDefinitions } from './lib/bilibili-tools.js?v=3'
+import { createBilibiliWebTools } from './lib/bilibili-web-publish.js?v=2'
+import { createDouyinConfirmPublishTool, createDouyinPublishTool, createDouyinVerifySmsTool } from './lib/douyin-publish.js?v=12'
 import { createFeaturesTool, featureGate, featureGuide, getFeatureState } from './lib/features.js'
 import { FEATURE_GUIDE, FEATURE_KICKOFF, ONBOARDING_GUIDE, ONBOARDING_KICKOFF, isRoomSession, pickNewUserSessionTitle } from './lib/onboarding.js?v=3'
 import { createFishToolDefinitions } from './lib/tools.js'
-import { createPublishFormTool, PUBLISH_GUIDE } from './lib/publish-forms.js'
+import { createPublishFormTool, PUBLISH_GUIDE } from './lib/publish-forms.js?v=4'
 
 export const name = 'fish-core'
 export const inject = ['tools', 'systemPrompt', 'sessionController', 'approval']
@@ -42,13 +43,16 @@ export function apply(ctx, config = {}) {
 
   const tools = [
     ...createFishToolDefinitions(core),
-    ...featureGate(core, 'bilibili', createBilibiliToolDefinitions(core, {
-      dataDir,
-      approval: ctx.approval,
-      logger: ctx.logger,
-      getSpeechToText: () => (typeof ctx.get === 'function' ? ctx.get('speechToText') : undefined),
-    })),
-    ...featureGate(core, 'douyin', [createDouyinPublishTool(ctx), createDouyinVerifySmsTool()]),
+    ...featureGate(core, 'bilibili', [
+      ...createBilibiliToolDefinitions(core, {
+        dataDir,
+        approval: ctx.approval,
+        logger: ctx.logger,
+        getSpeechToText: () => (typeof ctx.get === 'function' ? ctx.get('speechToText') : undefined),
+      }),
+      ...createBilibiliWebTools({ dataDir }),
+    ]),
+    ...featureGate(core, 'douyin', [createDouyinPublishTool(ctx), createDouyinConfirmPublishTool(), createDouyinVerifySmsTool()]),
     createPublishFormTool(),
     createFeaturesTool(core),
   ]

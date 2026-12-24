@@ -25,7 +25,7 @@ function makeHost() {
   return { ctx, registry, cleanups }
 }
 
-test('DSH 入口注册 20 个工具；创建 → 记忆 → 切换 MBTI → 上下文 → 导出可用', async () => {
+test('DSH 入口注册 23 个工具；创建 → 记忆 → 切换 MBTI → 上下文 → 导出可用', async () => {
   const { ctx, registry, cleanups } = makeHost()
   apply(ctx, { dbPath: ':memory:' })
   assert.deepEqual([...registry.keys()].sort(), [
@@ -36,8 +36,11 @@ test('DSH 入口注册 20 个工具；创建 → 记忆 → 切换 MBTI → 上�
     'bili_login',
     'bili_publish',
     'bili_video',
+    'fish_bilibili_web_confirm_publish',
+    'fish_bilibili_web_upload',
     'fish_context',
     'fish_create',
+    'fish_douyin_confirm_publish',
     'fish_douyin_upload',
     'fish_douyin_verify_sms',
     'fish_export',
