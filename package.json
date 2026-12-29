@@ -2,7 +2,7 @@
   "name": "dsh-fish-core",
   "version": "1.0.0",
   "type": "module",
-  "description": "Fish Core — one portable character, shared persona and scoped memory across channels. First host: DSH.",
+  "description": "Fish Core — local-first DSH character core with 16 selectable MBTI styles, scoped memory, and Bilibili/Douyin tools.",
   "license": "MIT",
   "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "fish-core", "memory", "mbti", "bilibili", "douyin"],
   "main": "index.js",

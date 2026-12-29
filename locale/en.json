@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Fish Core",
-    "description": "One fish across channels: a portable character core for persona, scoped memory, context, and outbound policy. This first version ships the local SQLite store and DSH tools; channel adapters come next."
+    "title": "鱼核 Fish Core",
+    "description": "Local-first DSH character core with 16 selectable MBTI styles, scoped memory, exportable identity, and Bilibili/Douyin tools."
   }
 }
